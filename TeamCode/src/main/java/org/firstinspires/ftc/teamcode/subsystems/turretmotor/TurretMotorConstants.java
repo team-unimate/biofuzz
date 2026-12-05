@@ -12,11 +12,11 @@ public class TurretMotorConstants {
     public static double MOTOR_TURRET_FWD = -1;
     public static double MOTOR_TURRET_LEFT = 0;
 
-    public static double MOTOR_SANITY_MARGIN_DEG = 2;
-    public static double MOTOR_MIN_ANGLE_DEG = -175;
-    public static double MOTOR_MAX_ANGLE_DEG = 175;
+    public static double MOTOR_SANITY_MARGIN_DEG = 15;
+    public static double MOTOR_MAX_ANGLE_DEG = 200;
+    public static double MOTOR_MIN_ANGLE_DEG = -MOTOR_MAX_ANGLE_DEG;
 
-    public static double MOTOR_kP = 1.5;
+    public static double MOTOR_kP = 1.2;
     public static double MOTOR_kI = 5;
     public static double MOTOR_kD = 0.05;
     public static double MOTOR_kS = 0.05;
@@ -53,11 +53,11 @@ public class TurretMotorConstants {
     public static double VISION_LOCK_VALID_MS = 500;
     public static boolean ALLOW_ODOMETRY_ONLY_SHOTS = true;
 
-    public static boolean SHOOT_ON_THE_MOVE = false;
+    public static boolean SHOOT_ON_THE_MOVE = true;
     public static double TRANSFER_DELAY_S = 0.3;
-    public static double[] TOF_DIST_IN = {24, 48, 72, 96, 120};
-    public static double[] TOF_S = {0.35, 0.45, 0.65, 0.65, 0.75};
-    public static double MAX_SHOOT_SPEED_IN_S = 30;
+    public static double[] TOF_DIST_IN = {36, 48, 72, 96, 120};
+    public static double[] TOF_S = {0.45, 0.55, 0.65, 0.75, 0.85};
+    public static double MAX_SHOOT_SPEED_IN_S = 20;
     public static double POSE_VELOCITY_ALPHA = 0.3;
     public static double MAX_ROBOT_SPEED_IN_S = 120;
 

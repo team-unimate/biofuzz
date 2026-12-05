@@ -21,6 +21,8 @@ import org.firstinspires.ftc.teamcode.commands.intake.intakeOff;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOn;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeReverse;
 import com.pedropathing.api.PoseFactory;
+
+import org.firstinspires.ftc.teamcode.commands.intake.intakeToShooter;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.gate.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.indicator.Indicator;
@@ -30,10 +32,15 @@ import org.firstinspires.ftc.teamcode.subsystems.pollensensor.PollenSensor;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.ShooterConstants;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretHistory;
+import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMath;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotor;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotorConstants;
 import org.firstinspires.ftc.teamcode.util.PosePersistency;
+import org.firstinspires.ftc.teamcode.vision.CellLocator;
+import org.firstinspires.ftc.teamcode.vision.CellObservation;
 import org.firstinspires.ftc.teamcode.vision.Limelight;
+
+import java.util.Locale;
 
 @Config
 @TeleOp(name = "Full Test TeleOp")
@@ -80,23 +87,30 @@ public class FullTestTeleOp extends CommandOpMode {
 
         useSavedPose = PosePersistency.hasPose();
 
-        driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenActive(new intakeOn(intake));
+        driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenActive(new intakeToShooter(intake));
         driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenInactive(new intakeOff(intake));
         driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(new TransferSequence(intake, gate));
         driver.getGamepadButton(GamepadKeys.Button.Y).whenActive(new intakeReverse(intake));
         driver.getGamepadButton(GamepadKeys.Button.Y).whenInactive(new intakeOff(intake));
 
         driver.getGamepadButton(GamepadKeys.Button.A).whenPressed(new ResetPose(follower));
+        driver.getGamepadButton(GamepadKeys.Button.B).whenPressed(
+                () -> TurretMotorConstants.USE_VISION = !TurretMotorConstants.USE_VISION);
 
         driver.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(new IntakeFlowerUp(flower));
         driver.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(new IntakeFlowerDown(flower));
-
         driver.getGamepadButton(GamepadKeys.Button.START).whenPressed(
                 new ResetHeading(follower, () -> 0));
     }
 
     @Override
     public void initialize_loop() {
+        if (gamepad1.y) {
+            PosePersistency.clear();
+            useSavedPose = false;
+            turret.zeroHere();
+        }
+
         turret.readEncoder();
         telemetryData.addData("Controls", "Y = ignore saved pose and zero turret here");
         telemetryData.addData("Start pose", useSavedPose ? "saved " + PosePersistency.getPose(null) : "dashboard START_*");
@@ -108,6 +122,7 @@ public class FullTestTeleOp extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         Pose start = PoseFactory.degrees().of(START_X_IN, START_Y_IN, START_HEADING_DEG);
         follower.setPose(useSavedPose ? PosePersistency.getPose(start) : start);
         turret.setState(TurretMotor.State.AIM);
@@ -122,13 +137,14 @@ public class FullTestTeleOp extends CommandOpMode {
                 follower.pose().heading()
         ));
         follower.update();
-        shooter.setState(shooterOn ? Shooter.State.DISTANCE : Shooter.State.OFF);
+
+        shooter.setTargetRPM(ShooterConstants.TUNING_RPM);
+        shooter.setState(shooterOn ? Shooter.State.FIXED : Shooter.State.OFF);
 
         super.run();
 
         PosePersistency.savePose(follower.pose());
 
-        telemetryData.addData("Controls", "LB intake, RB transfer, Y reverse, A shooter, DPAD U/D flower up/down, DPAD L = reset pose, START = reset heading (robot facing away from you)");
         telemetryData.addData("Pose", follower.pose());
         telemetryData.addData("Intake state", intake.getState());
         telemetryData.addData("Flower state", flower.getState());
@@ -138,7 +154,48 @@ public class FullTestTeleOp extends CommandOpMode {
         telemetryData.addData("TUNING_RPM", ShooterConstants.TUNING_RPM);
         shooter.addTelemetry(telemetryData);
         turret.addTelemetry(telemetryData);
+        addLimelightTelemetry();
         telemetryData.update();
+    }
+
+    private void addLimelightTelemetry() {
+        Pose pose = follower.pose();
+        telemetryData.addData("LL correction", TurretMotorConstants.USE_VISION ? "ON" : "OFF");
+        telemetryData.addData("LL connected", limelight.isConnected());
+        telemetryData.addData("LL valid result", limelight.hasValidResult());
+        telemetryData.addData("LL frame age ms", limelight.getFrameAgeMs());
+        StringBuilder ids = new StringBuilder();
+        for (CellLocator.TagPoint tag : limelight.getTagPoints()) ids.append(tag.id).append(' ');
+        telemetryData.addData("LL tags", ids.length() == 0 ? "none" : ids.toString().trim());
+        telemetryData.addData("LL lock (tags seen)", turret.isSeen());
+        telemetryData.addData("LL bias deg", Math.toDegrees(turret.getBias()));
+
+        if (turret.getCell() == null) {
+            telemetryData.addData("LL cell", "none");
+            return;
+        }
+        CellObservation obs = limelight.getObservation(turret.getCell());
+        if (obs == null) {
+            telemetryData.addData("LL cell", turret.getCell() + " not seen");
+            return;
+        }
+
+        double[] pivot = TurretMath.pivot(pose.x(), pose.y(), pose.heading(),
+                TurretMotorConstants.MOTOR_TURRET_FWD, TurretMotorConstants.MOTOR_TURRET_LEFT);
+        double cellX = turret.getCell().pose().x();
+        double cellY = turret.getCell().pose().y();
+        double odomAngle = TurretMath.odomAngle(pivot[0], pivot[1], pose.heading(), cellX, cellY);
+        double odomDistance = Math.hypot(cellX - pivot[0], cellY - pivot[1]);
+        double visionAngle = TurretMath.visionAngle(obs.turretAngleAtCapture, obs.bearing, pose.heading(), obs.headingAtCapture);
+        double disagree = Math.toDegrees(TurretMath.wrap(visionAngle - odomAngle));
+
+        telemetryData.addData("LL cell", turret.getCell() + " (" + obs.tagCount() + " tags)");
+        telemetryData.addData("LL vision / odom angle deg",
+                String.format(Locale.US, "%.1f / %.1f", Math.toDegrees(visionAngle), Math.toDegrees(odomAngle)));
+        telemetryData.addData("LL vision - odom angle deg", disagree);
+        telemetryData.addData("LL accepted", Math.abs(disagree) <= TurretMotorConstants.VISION_MAX_DISAGREE_DEG);
+        telemetryData.addData("LL vision / odom distance in",
+                String.format(Locale.US, "%.1f / %.1f", obs.distance, odomDistance));
     }
 
     @Override
@@ -146,5 +203,6 @@ public class FullTestTeleOp extends CommandOpMode {
         PosePersistency.savePose(follower.pose());
         intake.setState(Intake.State.OFF);
         shooter.setState(Shooter.State.OFF);
+        TurretMotorConstants.USE_VISION = true;
     }
 }

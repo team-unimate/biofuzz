@@ -22,12 +22,12 @@ public class TurretAimTest {
 
     private static double odomTarget(Pose robot, HiveCells.Cell cell) {
         double[] p = TurretMath.pivot(robot.x(), robot.y(), robot.heading(), MOTOR_TURRET_FWD, MOTOR_TURRET_LEFT);
-        return TurretMath.odomAngle(p[0], p[1], robot.heading(), cell.pose.x(), cell.pose.y());
+        return TurretMath.odomAngle(p[0], p[1], robot.heading(), cell.pose().x(), cell.pose().y());
     }
 
     private static double odomDistance(Pose robot, HiveCells.Cell cell) {
         double[] p = TurretMath.pivot(robot.x(), robot.y(), robot.heading(), MOTOR_TURRET_FWD, MOTOR_TURRET_LEFT);
-        return Math.hypot(cell.pose.x() - p[0], cell.pose.y() - p[1]);
+        return Math.hypot(cell.pose().x() - p[0], cell.pose().y() - p[1]);
     }
 
     @Test

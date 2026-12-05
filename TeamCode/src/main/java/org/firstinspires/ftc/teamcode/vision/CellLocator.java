@@ -103,7 +103,7 @@ public final class CellLocator {
     public static CellObservation locate(HiveCells.Cell cell, List<TagPoint> tags, TurretHistory.Sample at,
                                          double pivotForward, double pivotLeft) {
         double measuredYaw = measureRowYaw(tags);
-        double rowYaw = Double.isNaN(measuredYaw) ? wrap(cell.pose.heading() - at.heading - at.turretAngle) : measuredYaw;
+        double rowYaw = Double.isNaN(measuredYaw) ? wrap(cell.pose().heading() - at.heading - at.turretAngle) : measuredYaw;
         double[] center = rowCenter(tags, rowYaw);
         double[] field = turretToField(center[0], center[1], at, pivotForward, pivotLeft);
         int[] ids = new int[tags.size()];

@@ -33,6 +33,7 @@ public class TurretMotor extends SubsystemBase {
     private boolean recovering = false;
     private double stallTime = Double.NaN;
     private double manualAngle = 0;
+    private Pose preShootPose = null;
     private double lastTime = Double.NaN;
 
     private double ticks = 0;
@@ -64,6 +65,23 @@ public class TurretMotor extends SubsystemBase {
         setState(State.MANUAL);
     }
 
+    public void setPreShootPose(Pose pose) {
+        preShootPose = pose;
+        setState(State.AIM);
+    }
+
+    public void clearPreShootPose() {
+        preShootPose = null;
+    }
+
+    public boolean isPreShooting() {
+        return preShootPose != null;
+    }
+
+    public Pose getPreShootPose() {
+        return preShootPose;
+    }
+
     public void zeroHere() {
         zeroTicks = motor.getCurrentPosition();
         PosePersistency.saveTurretMotorZero(zeroTicks);
@@ -84,7 +102,8 @@ public class TurretMotor extends SubsystemBase {
         lastTime = now;
         Pose robot = poseSupplier.get();
 
-        aim.update(robot, now, dt);
+        if (preShootPose != null) aim.updatePlanned(robot, preShootPose, now);
+        else aim.update(robot, now, dt);
 
         readEncoder();
         if (encoderFault) {
@@ -102,17 +121,12 @@ public class TurretMotor extends SubsystemBase {
             }
             return;
         }
-        if (!recovering) changeState(nextState());
+        if (!recovering) changeState(requestedState);
         if (state == State.STALL) {
             holdStill();
             return;
         }
         drive(now, dt);
-    }
-
-    private State nextState() {
-        if (requestedState == State.AIM && !TurretController.isWithinLimits(aim.getTarget())) return State.IDLE;
-        return requestedState;
     }
 
     private void changeState(State newState) {
@@ -134,9 +148,9 @@ public class TurretMotor extends SubsystemBase {
     }
 
     private void drive(double now, double dt) {
-        double goal = goalAngle();
+        double goal = nearestEquivalent(goalAngle());
         inRange = TurretController.isWithinLimits(goal);
-        setpoint = inRange ? goal : 0;
+        setpoint = inRange ? goal : nearestLimit();
 
         double targetRate = state == State.AIM && inRange ? aim.getTargetRate() : 0;
         double output = controller.calculate(angle, setpoint, targetRate, dt);
@@ -149,6 +163,24 @@ public class TurretMotor extends SubsystemBase {
         setPower(output);
 
         if (recovering && state == State.IDLE && isSettled()) recovering = false;
+    }
+
+    private double nearestEquivalent(double goal) {
+        double best = goal;
+        boolean found = false;
+        for (int k = -1; k <= 1; k++) {
+            double candidate = goal + k * 2 * Math.PI;
+            if (!TurretController.isWithinLimits(candidate)) continue;
+            if (!found || Math.abs(candidate - angle) < Math.abs(best - angle)) {
+                best = candidate;
+                found = true;
+            }
+        }
+        return best;
+    }
+
+    private double nearestLimit() {
+        return angle >= 0 ? TurretController.maxAngle() : TurretController.minAngle();
     }
 
     private void holdStill() {
@@ -173,7 +205,7 @@ public class TurretMotor extends SubsystemBase {
     }
 
     public boolean isAimed() {
-        return state == State.AIM && inRange && isSettled() && aim.hasGoodShot();
+        return state == State.AIM && preShootPose == null && inRange && isSettled() && aim.hasGoodShot();
     }
 
     public State getState() {
@@ -220,6 +252,7 @@ public class TurretMotor extends SubsystemBase {
         telemetry.addData("Turret state", state);
         telemetry.addData("Turret requested state", requestedState);
         telemetry.addData("Turret aimed", isAimed());
+        telemetry.addData("Turret pre-shooting", isPreShooting());
         telemetry.addData("Robot speed in/s", aim.getRobotSpeed());
         telemetry.addData("Lead time s", aim.getLeadTime());
         telemetry.addData("Turret cell", aim.getCell());

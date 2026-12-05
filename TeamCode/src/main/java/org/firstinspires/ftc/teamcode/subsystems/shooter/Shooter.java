@@ -27,6 +27,7 @@ public class Shooter extends SubsystemBase {
     private State state = State.OFF;
     private double targetRpm = 0;
     private double flywheelVelocity = 0;
+    private double distanceRpm = 0;
 
     public Shooter(HardwareMap hardwareMap, DoubleSupplier distance) {
         this.distance = distance;
@@ -70,6 +71,8 @@ public class Shooter extends SubsystemBase {
         flywheel.setDirection(MOTOR_REVERSED ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         flywheelController.setCoefficients(FLYWHEEL_PIDF_COEFFICIENTS);
         flywheelVelocity = flywheel.getVelocity();
+        double inches = distance.getAsDouble();
+        if (!Double.isNaN(inches)) distanceRpm = distanceLUT.get(inches);
 
         switch (state) {
             case OFF:
@@ -82,9 +85,7 @@ public class Shooter extends SubsystemBase {
                 flywheel.setPower(Range.clip(flywheelController.calculate(flywheelVelocity), 0, 1));
                 break;
             case DISTANCE:
-                double inches = distance.getAsDouble();
-                double rpm = Double.isNaN(inches) ? targetRpm : distanceLUT.get(inches);
-                flywheelController.setSetPoint(toTicks(rpm));
+                flywheelController.setSetPoint(toTicks(distanceRpm));
                 flywheel.setPower(Range.clip(flywheelController.calculate(flywheelVelocity), 0, 1));
                 break;
         }

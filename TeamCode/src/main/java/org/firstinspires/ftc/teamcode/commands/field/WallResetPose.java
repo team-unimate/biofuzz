@@ -33,11 +33,11 @@ public class WallResetPose extends InstantCommand {
 
         if (axis == Axis.X) {
             double extent = cos * halfLength + sin * halfWidth;
-            double x = pose.x() < Field.CENTER_X ? extent : Field.WIDTH - extent;
+            double x = pose.x() < Field.CENTER_X ? extent : Field.mirrorX(extent);
             return new Pose(x, pose.y(), pose.heading());
         }
         double extent = sin * halfLength + cos * halfWidth;
-        double y = pose.y() < Field.CENTER_Y ? extent : Field.WIDTH - extent;
+        double y = Field.isTopHalf(pose) ? Field.mirrorY(extent) : extent;
         return new Pose(pose.x(), y, pose.heading());
     }
 }

@@ -95,7 +95,7 @@ public class CellLocatorTest {
     @Test
     public void oneTagUsesCellHeadingForRowDirection() {
         TurretHistory.Sample at = new TurretHistory.Sample(0, 0, 0, 0, 0);
-        double yaw = HiveCells.Cell.BOTTOM.pose.heading();
+        double yaw = HiveCells.Cell.BOTTOM.pose().heading();
         CellObservation obs = CellLocator.locate(HiveCells.Cell.BOTTOM, row(30, 5, yaw, 3), at, 0, 0);
         assertEquals(30, obs.forward, EPS);
         assertEquals(5, obs.left, EPS);

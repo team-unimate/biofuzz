@@ -50,8 +50,8 @@ public class TurretAim {
         updateRobotVelocity(robot, now);
         updateCell(robot);
 
-        double cellX = cell.pose.x();
-        double cellY = cell.pose.y();
+        double cellX = cell.pose().x();
+        double cellY = cell.pose().y();
         double[] pivot = pivot(robot.x(), robot.y(), robot.heading(), MOTOR_TURRET_FWD, MOTOR_TURRET_LEFT);
         double odomAngle = odomAngle(pivot[0], pivot[1], robot.heading(), cellX, cellY);
         double odomDistance = Math.hypot(cellX - pivot[0], cellY - pivot[1]);
@@ -68,6 +68,21 @@ public class TurretAim {
         target = wrap(leadAngle + bias + Math.toRadians(AIM_OFFSET_DEG));
         updateTargetRate(dt);
         distance = (seen ? visionDistance : odomDistance) + leadDistance - odomDistance;
+    }
+
+    public void updatePlanned(Pose robot, Pose planned, double now) {
+        updateRobotVelocity(robot, now);
+        updateCell(planned);
+
+        double cellX = cell.pose().x();
+        double cellY = cell.pose().y();
+        double[] pivot = pivot(planned.x(), planned.y(), planned.heading(), MOTOR_TURRET_FWD, MOTOR_TURRET_LEFT);
+
+        target = wrap(odomAngle(pivot[0], pivot[1], planned.heading(), cellX, cellY) + Math.toRadians(AIM_OFFSET_DEG));
+        previousTarget = Double.NaN;
+        targetRate = 0;
+        leadTime = 0;
+        distance = Math.hypot(cellX - pivot[0], cellY - pivot[1]);
     }
 
     private void updateRobotVelocity(Pose robot, double now) {
