@@ -9,7 +9,7 @@ public class Field {
     public static final double CENTER_X = WIDTH / 2;
     public static final double CENTER_Y = WIDTH / 2;
 
-    public static double CELL_TOP_X = 81;
+    public static double CELL_TOP_X = 82;
     public static double CELL_TOP_Y = 83;
 
     public static double mirrorX(double x) {

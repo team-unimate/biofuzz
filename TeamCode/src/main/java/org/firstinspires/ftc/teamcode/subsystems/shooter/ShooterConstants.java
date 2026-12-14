@@ -14,6 +14,6 @@ public class ShooterConstants {
     public static double SHOOTER_TOLERANCE_RPM = 10;
 
     public static double[] SHOOTER_DIST_IN = {54.1, 56.4, 62.1, 65.4};
-    public static double[] SHOOTER_RPM = {1575, 1645, 1655, 1675};
+    public static double[] SHOOTER_RPM = {1585, 1655, 1665, 1685};
     public static double TUNING_RPM = 1800;
 }

@@ -10,12 +10,15 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
+import com.seattlesolvers.solverslib.command.ParallelRaceGroup;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
 import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
 import org.firstinspires.ftc.teamcode.commands.TransferSequence;
+import org.firstinspires.ftc.teamcode.commands.intake.intakeOn;
+import org.firstinspires.ftc.teamcode.commands.shooting.PreShootPose;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.gate.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.indicator.Indicator;
@@ -55,26 +58,34 @@ public class pathWithDuo extends CommandOpMode {
     private Pose flowerSideToParkControl1;
 
     private void buildPoses() {
-         /*start = PoseFactory.of(86.7, 133.8, 0);
-         initToGarden = PoseFactory.of(134.264, 118.0044, 90);
-         takeGarden = PoseFactory.of(134.7942, 133.3815, 90);
-         gardenToFlowerSideStart = PoseFactory.of(134.7942, 133.3815, 90);
-         gardenToFlowerSide = PoseFactory.of(126.011, 94.4989, 0);
-         gardenToFlowerSideControl1 = PoseFactory.of(106.1536, 95.1607, 0);
-         takeFlowerSide = PoseFactory.of(132.2338, 94.5716, 0);
-         flowerSideToParkStart = PoseFactory.of(132.2338, 94.5716, 0);
-         flowerSideToPark = PoseFactory.of(132.1353, 50.4769, -90);
-         flowerSideToParkControl1 = PoseFactory.of(122.3389, 93.1011, 0);*/
+        PoseFactory poseFactory = PoseFactory.degrees();
+         start = poseFactory.of(86.7, 133.8, 0);
+         initToGarden = poseFactory.of(134.264, 118.0044, 90);
+         takeGarden = poseFactory.of(134.7942, 133.3815, 90);
+         gardenToFlowerSideStart = poseFactory.of(134.7942, 133.3815, 90);
+         gardenToFlowerSide = poseFactory.of(126.011, 94.4989, 0);
+         gardenToFlowerSideControl1 = poseFactory.of(106.1536, 95.1607, 0);
+         takeFlowerSide = poseFactory.of(132.2338, 94.5716, 0);
+         flowerSideToParkStart = poseFactory.of(132.2338, 94.5716, 0);
+         flowerSideToPark = poseFactory.of(132.1353, 50.4769, -90);
+         flowerSideToParkControl1 = poseFactory.of(122.3389, 93.1011, 0);
     }
 
     public Command autoRoutine() {
         return new SequentialCommandGroup(
                 new WaitUntilCommand(() -> turret.isAimed() && shooter.flywheelReady()).withTimeout(AIM_TIMEOUT_MS),
-                new WaitCommand(5000),
                 new TransferSequence(intake, gate),
-                //new FollowPathCommand(follower, shootToWait()),
-                new WaitCommand(10000)
-                //new FollowPathCommand(follower, path2())
+                new PreShootPose(turret, shooter, gardenToFlowerSide),
+                new intakeOn(intake),
+                new FollowPathCommand(follower, initToGarden()),
+                new intakeOn(intake),
+                new ParallelRaceGroup(
+                        new FollowPathCommand(follower, takeGarden()),
+                        new WaitCommand(1500)
+                ),
+                new intakeOn(intake),
+                new FollowPathCommand(follower, gardenToFlowerSide()),
+                new FollowPathCommand(follower, takeFlowerSide())
         );
     }
 
@@ -142,12 +153,23 @@ public class pathWithDuo extends CommandOpMode {
         flower.setState(IntakeFlower.State.UP);
         PosePersistency.savePose(follower.pose());
     }
-    /*
-    public Path shootToWait() {
-        return Paths.curve(start, shootToWaitControl1, shootToWait).linear(start, shootToWait);
+    public Path initToGarden() {
+        return Paths.line(start, initToGarden).linear(start, initToGarden);
     }
 
-    public Path path2() {
-        return Paths.line(shootToWait, point2).constant(point2);
-    }*/
+    public Path takeGarden() {
+        return Paths.line(initToGarden, takeGarden).constant(takeGarden);
+    }
+
+    public Path gardenToFlowerSide() {
+        return Paths.curve(gardenToFlowerSideStart, gardenToFlowerSideControl1, gardenToFlowerSide).linear(gardenToFlowerSideStart, gardenToFlowerSide);
+    }
+
+    public Path takeFlowerSide() {
+        return Paths.line(gardenToFlowerSide, takeFlowerSide).constant(takeFlowerSide);
+    }
+
+    public Path flowerSideToPark() {
+        return Paths.curve(flowerSideToParkStart, flowerSideToParkControl1, flowerSideToPark).linear(flowerSideToParkStart, flowerSideToPark);
+    }
 }

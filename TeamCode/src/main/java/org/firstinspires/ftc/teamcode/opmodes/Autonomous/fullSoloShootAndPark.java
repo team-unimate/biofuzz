@@ -126,7 +126,7 @@ public class fullSoloShootAndPark extends CommandOpMode {
                 new ParallelCommandGroup(
                         new FollowPathCommand(follower, flower1ToFlower2()),
                         new SequentialCommandGroup(
-                                new WaitForPathProgress(follower, 0.3),
+                                new WaitForPathProgress(follower, 0.25),
                                 new IntakeFlowerDown(flower)
                         )
                 ),
@@ -160,6 +160,7 @@ public class fullSoloShootAndPark extends CommandOpMode {
         intake = new Intake(hardwareMap);
         flower = new IntakeFlower(hardwareMap, intake);
         gate = new Gate(hardwareMap);
+        gate.setState(Gate.State.CLOSED);
         pollenSensor = new PollenSensor(hardwareMap);
         indicator = new Indicator(hardwareMap, turret::isAimed, pollenSensor::isPresent);
         register(limelight, turret, shooter, intake, flower, gate, pollenSensor, indicator);
