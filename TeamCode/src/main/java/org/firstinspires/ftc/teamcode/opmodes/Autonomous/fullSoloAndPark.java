@@ -17,11 +17,11 @@ import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 import com.seattlesolvers.solverslib.util.TelemetryData;
 
 import org.firstinspires.ftc.teamcode.commands.IntakeFlower.IntakeFlowerDown;
-import org.firstinspires.ftc.teamcode.commands.IntakeFlower.IntakeFlowerUp;
 import org.firstinspires.ftc.teamcode.commands.TransferSequence;
+import org.firstinspires.ftc.teamcode.commands.shooting.ClearPreShootPose;
+import org.firstinspires.ftc.teamcode.commands.shooting.PreShootPose;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOff;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOn;
-import org.firstinspires.ftc.teamcode.commands.intake.intakeShooting;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.gate.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.indicator.Indicator;
@@ -29,7 +29,6 @@ import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.intakeFlower.IntakeFlower;
 import org.firstinspires.ftc.teamcode.subsystems.pollensensor.PollenSensor;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
-import org.firstinspires.ftc.teamcode.subsystems.shooter.ShooterConstants;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretHistory;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotor;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotorConstants;
@@ -54,12 +53,12 @@ public class fullSoloAndPark extends CommandOpMode {
     private  Pose initToGarden;
     private  Pose gardenAdjustAngleStart;
     private  Pose gardenAdjustAngle;
-    private  Pose gardenToHive1;
+    private  Pose gardenToFlower1;
     private  Pose gardenToHive1Control1;
     private  Pose gardenToHive1Control2;
     private  Pose hive1AdjustAngleStart;
     private  Pose hive1AdjustAngle;
-    private  Pose hive1ToHive2;
+    private  Pose flower1ToFlower2;
     private  Pose hive1ToHive2Control1;
     private  Pose hive2ToShootStart;
     private  Pose hive2ToShoot;
@@ -68,41 +67,48 @@ public class fullSoloAndPark extends CommandOpMode {
     private void buildPoses() {
         PoseFactory poseFactory = PoseFactory.degrees();
         start = poseFactory.of(86.7, 133.8, 0);
-        initToGarden = poseFactory.of(132.9873, 133.1039, 0.1951);
-        gardenAdjustAngleStart = poseFactory.of(132.9873, 133.1039, 0);
+        initToGarden = poseFactory.of(132, 132, 20);
+        gardenAdjustAngleStart = poseFactory.of(131, 123.7, 0);
         gardenAdjustAngle = poseFactory.of(125.502, 125.6921, -110);
-        gardenToHive1 = poseFactory.of(99.302, 13.0939, -155.1013);
+        gardenToFlower1 = poseFactory.of(100, 12, -155.1013);
         gardenToHive1Control1 = poseFactory.of(100.3544, 99.0334, 0);
         gardenToHive1Control2 = poseFactory.of(111.3959, 51.4023, 0);
         hive1AdjustAngleStart = poseFactory.of(99.302, 12.0939, -105);
         hive1AdjustAngle = poseFactory.of(104.7053, 23.0347, 90);
-        hive1ToHive2 = poseFactory.of(123.9237, 94.8496, -0.8186);
+        flower1ToFlower2 = poseFactory.of(129, 91, 0);
         hive1ToHive2Control1 = poseFactory.of(106.1536, 95.1607, 0);
         hive2ToShootStart = poseFactory.of(127.9237, 94.8496, 0);
         hive2ToShoot = poseFactory.of(109.1074, 108.5861, -75);
         shootToPark = poseFactory.of(132, 20.8667, -72.8749);
+
     }
     public Command autoRoutine() {
         return new SequentialCommandGroup(
                 new WaitUntilCommand(() -> turret.isAimed() && shooter.flywheelReady()).withTimeout(AIM_TIMEOUT_MS),
                 new TransferSequence(intake, gate),
+                new PreShootPose(turret, shooter, gardenAdjustAngle),
                 new intakeOn(intake),
                 new FollowPathCommand(follower, initToGarden()),
                 new WaitCommand(1300),
                 new intakeOff(intake),
                 new FollowPathCommand(follower, gardenAdjustAngle()),
+                new ClearPreShootPose(turret),
                 new TransferSequence(intake, gate),
+                new PreShootPose(turret, shooter, gardenToFlower1),
                 new IntakeFlowerDown(flower),
                 new intakeOn(intake),
                 new FollowPathCommand(follower, gardenToHive1()),
                 new intakeOff(intake),
+                new ClearPreShootPose(turret),
                 new TransferSequence(intake, gate),
+                new PreShootPose(turret, shooter, shootToPark),
                 new FollowPathCommand(follower, hive1AdjustAngle()),
                 new intakeOn(intake),
                 new FollowPathCommand(follower, hive1ToHive2()),
                 new WaitCommand(1000),
                 new intakeOff(intake),
                 new FollowPathCommand(follower, shootToPark()),
+                new ClearPreShootPose(turret),
                 new TransferSequence(intake, gate)
         );
     }
@@ -110,7 +116,6 @@ public class fullSoloAndPark extends CommandOpMode {
     @Override
     public void initialize() {
         super.reset();
-
         follower = Constants.createFollower(hardwareMap);
         TurretHistory history = new TurretHistory();
         limelight = new Limelight(hardwareMap, history,
@@ -136,6 +141,7 @@ public class fullSoloAndPark extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         buildPoses();
         follower.setPose(start);
         follower.update();
@@ -168,19 +174,28 @@ public class fullSoloAndPark extends CommandOpMode {
     @Override
     public void end() {
         intake.setState(Intake.State.OFF);
+        flower.setState(IntakeFlower.State.UP);
         PosePersistency.savePose(follower.pose());
     }
 
     public Path initToGarden() {
-        return Paths.line(start, initToGarden).tangent();
+        return Paths.line(start, initToGarden).tangent()
+                .with(
+                        Constants.foresightConfig.maxPathSpeed.at(0.6),
+                        Constants.foresightConfig.maxDecelerationScale.at(0.75),
+                        Constants.foresightConfig.headingDriveRatio.at(0.7)
+                        );
     }
 
     public Path gardenAdjustAngle() {
         return Paths.line(gardenAdjustAngleStart, gardenAdjustAngle).linear(gardenAdjustAngleStart, gardenAdjustAngle);
+
     }
 
     public Path gardenToHive1() {
-        return Paths.curve(gardenAdjustAngle, gardenToHive1Control1, gardenToHive1Control2, gardenToHive1).tangent();
+        return Paths.curve(gardenAdjustAngle, gardenToHive1Control1, gardenToHive1Control2, gardenToFlower1)
+                .tangent();
+
     }
 
     public Path hive1AdjustAngle() {
@@ -188,7 +203,7 @@ public class fullSoloAndPark extends CommandOpMode {
     }
 
     public Path hive1ToHive2() {
-        return Paths.curve(hive1AdjustAngle, hive1ToHive2Control1, hive1ToHive2).tangent();
+        return Paths.curve(hive1AdjustAngle, hive1ToHive2Control1, flower1ToFlower2).tangent();
     }
 
     public Path hive2ToShoot() {

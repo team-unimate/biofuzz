@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.commands.gate.GateClose;
 import org.firstinspires.ftc.teamcode.commands.gate.GateOpen;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOff;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOn;
+import org.firstinspires.ftc.teamcode.commands.intake.intakeToShooter;
 import org.firstinspires.ftc.teamcode.subsystems.gate.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 

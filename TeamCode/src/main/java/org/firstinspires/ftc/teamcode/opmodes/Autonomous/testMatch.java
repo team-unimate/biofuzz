@@ -84,6 +84,7 @@ public class testMatch extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         buildPoses();
         follower.setPose(start);
         follower.update();

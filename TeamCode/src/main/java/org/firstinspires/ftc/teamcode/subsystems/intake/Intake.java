@@ -40,7 +40,7 @@ public class Intake extends SubsystemBase {
                 break;
             case FEED:
                 intake1.setPower(IntakeConstants.intakeOn);
-                index1.setPower(IntakeConstants.indexOn);
+                index1.setPower(IntakeConstants.indexTransfer);
                 break;
             default:
                 intake1.setPower(IntakeConstants.intakeOff);

@@ -22,7 +22,6 @@ import com.pedropathing.api.PoseFactory;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
-import org.firstinspires.ftc.teamcode.subsystems.shooter.ShooterConstants;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretHistory;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotor;
 import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotorConstants;
@@ -69,7 +68,6 @@ public class TurretMotorTeleOp extends CommandOpMode {
 
         driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(() -> {
             shooterOn = !shooterOn;
-            shooter.setTargetRPM(ShooterConstants.TUNING_RPM);
             shooter.setState(shooterOn ? Shooter.State.DISTANCE : Shooter.State.OFF);
         });
         driver.getGamepadButton(GamepadKeys.Button.B).whenPressed(() -> turret.setState(
@@ -105,6 +103,7 @@ public class TurretMotorTeleOp extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         Pose start = PoseFactory.degrees().of(START_X_IN, START_Y_IN, START_HEADING_DEG);
         follower.setPose(useSavedPose ? PosePersistency.getPose(start) : start);
         turret.setState(TurretMotor.State.AIM);

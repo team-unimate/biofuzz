@@ -68,6 +68,7 @@ public class VisionTuningTeleOp extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         follower.setPose(new Pose(START_X_IN, START_Y_IN, Math.toRadians(START_HEADING_DEG)));
     }
 
@@ -111,8 +112,8 @@ public class VisionTuningTeleOp extends CommandOpMode {
         double[] pivot = TurretMath.pivot(pose.x(), pose.y(), pose.heading(),
                 TurretMotorConstants.MOTOR_TURRET_FWD, TurretMotorConstants.MOTOR_TURRET_LEFT);
         double odomAngle = TurretMath.odomAngle(pivot[0], pivot[1], pose.heading(),
-                turret.getCell().pose.x(), turret.getCell().pose.y());
-        double odomDistance = Math.hypot(turret.getCell().pose.x() - pivot[0], turret.getCell().pose.y() - pivot[1]);
+                turret.getCell().pose().x(), turret.getCell().pose().y());
+        double odomDistance = Math.hypot(turret.getCell().pose().x() - pivot[0], turret.getCell().pose().y() - pivot[1]);
 
         telemetryData.addData("Cell", turret.getCell());
         telemetryData.addData("Vision correction", TurretMotorConstants.USE_VISION ? "ON" : "OFF");
@@ -146,7 +147,7 @@ public class VisionTuningTeleOp extends CommandOpMode {
         }
         telemetryData.addData("Row yaw deg", Math.toDegrees(obs.rowYaw));
         telemetryData.addData("Cell field x / y (Field.java)", String.format(Locale.US, "%.1f / %.1f",
-                turret.getCell().pose.x(), turret.getCell().pose.y()));
+                turret.getCell().pose().x(), turret.getCell().pose().y()));
         telemetryData.addData("Cell field x / y (vision)", String.format(Locale.US, "%.1f / %.1f",
                 obs.fieldX, obs.fieldY));
         telemetryData.update();

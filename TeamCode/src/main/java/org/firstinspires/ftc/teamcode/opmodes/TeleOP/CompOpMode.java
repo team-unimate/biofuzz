@@ -1,0 +1,152 @@
+package org.firstinspires.ftc.teamcode.opmodes.TeleOP;
+
+import com.acmerobotics.dashboard.config.Config;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.seattlesolvers.solverslib.command.CommandOpMode;
+import com.seattlesolvers.solverslib.gamepad.GamepadEx;
+import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
+import com.seattlesolvers.solverslib.util.TelemetryData;
+
+import org.firstinspires.ftc.teamcode.commands.IntakeFlower.IntakeFlowerDown;
+import org.firstinspires.ftc.teamcode.commands.IntakeFlower.IntakeFlowerUp;
+import org.firstinspires.ftc.teamcode.commands.TransferSequence;
+import org.firstinspires.ftc.teamcode.commands.field.ResetHeading;
+import org.firstinspires.ftc.teamcode.commands.field.ResetPose;
+import org.firstinspires.ftc.teamcode.commands.intake.intakeOff;
+import org.firstinspires.ftc.teamcode.commands.intake.intakeReverse;
+import org.firstinspires.ftc.teamcode.commands.intake.intakeToShooter;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.gate.Gate;
+import org.firstinspires.ftc.teamcode.subsystems.indicator.Indicator;
+import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.intakeFlower.IntakeFlower;
+import org.firstinspires.ftc.teamcode.subsystems.pollensensor.PollenSensor;
+import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretHistory;
+import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotor;
+import org.firstinspires.ftc.teamcode.subsystems.turretmotor.TurretMotorConstants;
+import org.firstinspires.ftc.teamcode.util.PosePersistency;
+import org.firstinspires.ftc.teamcode.vision.Limelight;
+
+import java.util.Locale;
+
+@Config
+@TeleOp(name = "Comp TeleOp")
+public class CompOpMode extends CommandOpMode {
+    public static double START_X_IN = 133;
+    public static double START_Y_IN = 132;
+    public static double START_HEADING_DEG = -90;
+
+    private Follower follower;
+    private Intake intake;
+    private IntakeFlower flower;
+    private Gate gate;
+    private PollenSensor pollenSensor;
+    private Indicator indicator;
+    private Shooter shooter;
+    private TurretMotor turret;
+    private Limelight limelight;
+    private GamepadEx driver;
+    private TelemetryData telemetryData;
+
+    private boolean useSavedPose;
+
+    @Override
+    public void initialize() {
+        super.reset();
+
+        follower = Constants.createFollower(hardwareMap);
+        TurretHistory history = new TurretHistory();
+        limelight = new Limelight(hardwareMap, history,
+                () -> TurretMotorConstants.MOTOR_TURRET_FWD, () -> TurretMotorConstants.MOTOR_TURRET_LEFT);
+        turret = new TurretMotor(hardwareMap, limelight, history, follower::pose);
+        shooter = new Shooter(hardwareMap, turret::getDistance);
+        intake = new Intake(hardwareMap);
+        flower = new IntakeFlower(hardwareMap, intake);
+        gate = new Gate(hardwareMap);
+        pollenSensor = new PollenSensor(hardwareMap);
+        indicator = new Indicator(hardwareMap, turret::isAimed, pollenSensor::isPresent);
+        register(limelight, turret, shooter, intake, flower, gate, pollenSensor, indicator);
+
+        driver = new GamepadEx(gamepad1);
+        telemetryData = new TelemetryData(telemetry);
+
+        useSavedPose = PosePersistency.hasPose();
+
+        driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenActive(new intakeToShooter(intake));
+        driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenInactive(new intakeOff(intake));
+        driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(new TransferSequence(intake, gate));
+        driver.getGamepadButton(GamepadKeys.Button.Y).whenActive(new intakeReverse(intake));
+        driver.getGamepadButton(GamepadKeys.Button.Y).whenInactive(new intakeOff(intake));
+
+        driver.getGamepadButton(GamepadKeys.Button.A).whenPressed(new ResetPose(follower));
+        driver.getGamepadButton(GamepadKeys.Button.B).whenPressed(
+                () -> TurretMotorConstants.USE_VISION = !TurretMotorConstants.USE_VISION);
+
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(new IntakeFlowerUp(flower));
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(new IntakeFlowerDown(flower));
+        driver.getGamepadButton(GamepadKeys.Button.START).whenPressed(
+                new ResetHeading(follower, () -> 0));
+    }
+
+    @Override
+    public void initialize_loop() {
+        if (gamepad1.y) {
+            PosePersistency.clear();
+            useSavedPose = false;
+            turret.zeroHere();
+        }
+
+        turret.readEncoder();
+        telemetryData.addData("Start pose", useSavedPose ? "saved" : "default (Y = zero turret here)");
+        telemetryData.addData("Turret deg", String.format(Locale.US, "%.1f", Math.toDegrees(turret.getAngle())));
+        telemetryData.addData("Encoder fault", turret.isEncoderFault());
+        telemetryData.update();
+    }
+
+    @Override
+    public void preRun() {
+        turret.clearPreShootPose();
+        Pose start = PoseFactory.degrees().of(START_X_IN, START_Y_IN, START_HEADING_DEG);
+        follower.setPose(useSavedPose ? PosePersistency.getPose(start) : start);
+        turret.setState(TurretMotor.State.AIM);
+        shooter.setState(Shooter.State.DISTANCE);
+    }
+
+    @Override
+    public void run() {
+        follower.manual(ManualDrive.fieldCentric(
+                gamepad1.left_stick_y,
+                gamepad1.left_stick_x,
+                -gamepad1.right_stick_x,
+                follower.pose().heading()
+        ));
+        follower.update();
+
+        super.run();
+
+        PosePersistency.savePose(follower.pose());
+
+        Pose pose = follower.pose();
+        telemetryData.addData("Pose", String.format(Locale.US, "%.1f, %.1f, %.1f deg",
+                pose.x(), pose.y(), Math.toDegrees(pose.heading())));
+        telemetryData.addData("Distance in", String.format(Locale.US, "%.1f", turret.getDistance()));
+        telemetryData.addData("Shooter RPM", String.format(Locale.US, "%.0f / %.0f",
+                shooter.getRPM(), shooter.getTargetRPM()));
+        telemetryData.addData("Ready / Aimed", shooter.flywheelReady() + " / " + turret.isAimed());
+        telemetryData.addData("Vision", TurretMotorConstants.USE_VISION ? "ON" : "OFF");
+        telemetryData.update();
+    }
+
+    @Override
+    public void end() {
+        PosePersistency.savePose(follower.pose());
+        intake.setState(Intake.State.OFF);
+        shooter.setState(Shooter.State.OFF);
+        TurretMotorConstants.USE_VISION = true;
+    }
+}

@@ -158,8 +158,8 @@ public class OdometryDriftTest extends LinearOpMode {
 
         c.setStrokeWidth(1);
         c.setStroke("#888888");
-        drawMarker(c, Field.CELL_TOP);
-        drawMarker(c, Field.CELL_BOTTOM);
+        drawMarker(c, Field.cellTop());
+        drawMarker(c, Field.cellBottom());
 
         if (trail.size() > 1) {
             double[] xs = new double[trail.size()];

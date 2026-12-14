@@ -121,6 +121,7 @@ public class farFlowerAuto extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         buildPoses();
         follower.setPose(start);
         follower.update();

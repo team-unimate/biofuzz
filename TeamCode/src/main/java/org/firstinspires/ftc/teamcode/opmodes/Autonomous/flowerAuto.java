@@ -22,6 +22,8 @@ import com.seattlesolvers.solverslib.util.TelemetryData;
 import org.firstinspires.ftc.teamcode.commands.IntakeFlower.IntakeFlowerDown;
 import org.firstinspires.ftc.teamcode.commands.IntakeFlower.IntakeFlowerUp;
 import org.firstinspires.ftc.teamcode.commands.TransferSequence;
+import org.firstinspires.ftc.teamcode.commands.shooting.ClearPreShootPose;
+import org.firstinspires.ftc.teamcode.commands.shooting.PreShootPose;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOff;
 import org.firstinspires.ftc.teamcode.commands.intake.intakeOn;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -67,6 +69,7 @@ public class flowerAuto extends CommandOpMode {
         return new SequentialCommandGroup(
                 new WaitUntilCommand(shooter::flywheelReady).withTimeout(AIM_TIMEOUT_MS),
                 new TransferSequence(intake, gate),
+                new PreShootPose(turret, shooter, flowerToShoot),
                 new IntakeFlowerDown(flower),
                 new FollowPathCommand(follower, startToFlower()),
                 new intakeOn(intake),
@@ -74,6 +77,7 @@ public class flowerAuto extends CommandOpMode {
                 new FollowPathCommand(follower, flowerToShoot()),
                 new intakeOff(intake),
                 new IntakeFlowerUp(flower),
+                new ClearPreShootPose(turret),
                 new WaitUntilCommand(shooter::flywheelReady).withTimeout(AIM_TIMEOUT_MS),
                 new TransferSequence(intake, gate),
                 new InstantCommand(() -> shooter.setState(Shooter.State.OFF))
@@ -115,6 +119,7 @@ public class flowerAuto extends CommandOpMode {
 
     @Override
     public void preRun() {
+        turret.clearPreShootPose();
         buildPoses();
         follower.setPose(start);
         follower.update();

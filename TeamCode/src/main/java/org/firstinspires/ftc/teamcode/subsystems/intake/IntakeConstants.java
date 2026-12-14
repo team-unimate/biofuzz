@@ -11,8 +11,9 @@ public class IntakeConstants {
     public static final double intakeReverse = 1;
 
     public static final String HMIndex1 = "index1";
-    public static final double indexOn = 1;
+    public static final double indexOn = -1;
     public static final double indexOff = 0;
-    public static final double indexReverse = -1;
+    public static final double indexTransfer = -0.8;
+    public static final double indexReverse = 1;
 
 }
